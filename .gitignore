@@ -1,0 +1,16 @@
+.venv/
+results/
+__pycache__/
+*.pyc
+.DS_Store
+*.zip
+paper/*.pdf
+Sample paper.pdf
+Reinforcement_Learning_Course_Project_Guidelines.pdf
+.pytest_cache/
+
+# local planning / assistant files (not pushed)
+CLAUDE.md
+DESIGN.md
+HUMAN_PLAN.md
+.claude/

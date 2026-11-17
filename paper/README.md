@@ -1,0 +1,20 @@
+# Papers (PDFs kept locally, not pushed)
+- 04_Lyu2025_Virtual_Soft_Exoglove.pdf
+- 05_Chavarrias2025_Spasticity_RL_ICORR.pdf
+- 08_Healthcare2026_Pathology_Informed_Sim2Real_RL.pdf
+- 09_Tamantini2025_Active_Participation.pdf
+- 10_Coser2024_AI_Exoskeleton_Review.pdf
+- 2303.00085v4.pdf
+- An2024_DAMMRL_CoAdaptation_Rehab.pdf
+- Kambhampati2026_NeuRehab_SAC.pdf
+- Kim2026_MPC_AAN_Reducing_Motor_Slacking.pdf
+- Oguntosin2026_RehabBot_RL_Environment.pdf
+- Personalized_Adaptive_Assistance_With_Reinforcement_Learning_Control_Enhances_Engagement_Performance_and_Retention_in_Robot-Assisted_Arm-Reaching_Exercises.pdf
+- SciRep2025_Soft_Hip_Exo_RL.pdf
+- Wang2026_AI_Coaching_Skill_Development_RL.pdf
+- background_Haarnoja2018_SAC.pdf
+- background_Kuo2010_MCP_Passive_Torque.pdf
+- background_Raffin2021_StableBaselines3_JMLR.pdf
+- background_Xu2011_Artificial_Finger_Joint_params.pdf
+- extra_Frontiers2025_Hand_Exo_AAN_VR.pdf
+- extra_Towers2024_Gymnasium.pdf
