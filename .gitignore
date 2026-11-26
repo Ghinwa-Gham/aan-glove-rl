@@ -14,3 +14,8 @@ CLAUDE.md
 DESIGN.md
 HUMAN_PLAN.md
 .claude/
+
+# not source code: kept local only
+paper/
+notes/
+report/
