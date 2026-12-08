@@ -21,7 +21,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 TRAIN = ["fast", "slow", "plateau", "fatigue"]
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
-LABEL = {"lagr_t0.9": "Constrained SAC", "lagr_adv_t0.9": "Constrained SAC + adversarial patient",
+LABEL = {"lagr_t0.9": "Constrained SAC", "lagr_adv_t0.9": "Constrained SAC + curriculum",
          "aan_base": "AAN (rerun here)"}
 COLOR = {"lagr_t0.9": BLUE, "lagr_adv_t0.9": ORANGE}
 
@@ -30,7 +30,7 @@ REFERENCE = {
     "SAC-A λ=0.2 (original pick)":            dict(train_succ=0.999, train_a=0.185, u30=0.780, c30=0.709, spastic=0.031, reflex=0.000),
     "SAC-A λ=0.05 (robust rule)":            dict(train_succ=1.000, train_a=0.292, u30=0.593, c30=0.650, spastic=0.761, reflex=0.886),
     "SAC-A λ=0.05 + stiffness rand.":         dict(train_succ=1.000, train_a=0.307, u30=0.602, c30=0.653, spastic=0.830, reflex=0.991),
-    "AAN (report)":                           dict(train_succ=1.000, train_a=0.431, u30=0.533, c30=0.624, spastic=1.000, reflex=1.000),
+    "AAN":                           dict(train_succ=1.000, train_a=0.431, u30=0.533, c30=0.624, spastic=1.000, reflex=1.000),
 }
 
 
@@ -171,8 +171,8 @@ def fig_tradeoff(ps):
         held = (g.spastic + g.reflex) / 2
         ax.scatter(g.train_a, held, s=28, color=COLOR[exp], alpha=0.45, edgecolor="white", lw=1, zorder=3)
         pts.append((LABEL[exp] + " (mean)", g.train_a.mean(), held.mean(), COLOR[exp], "D"))
-    offs = {"AAN (report)": (-10, 9, "right"), "SAC-A λ=0.05 + stiffness rand.": (-8, 5, "right"), "Constrained SAC (mean)": (8, -12, "left"),
-            "Constrained SAC + adversarial patient (mean)": (6, 8, "left")}
+    offs = {"AAN": (-10, 9, "right"), "SAC-A λ=0.05 + stiffness rand.": (-8, 5, "right"), "Constrained SAC (mean)": (8, -12, "left"),
+            "Constrained SAC + curriculum (mean)": (6, 8, "left")}
     for n, x, y, col, mk in pts:
         ax.scatter([x], [y], s=64 if mk == "D" else 44, color=col, marker=mk, edgecolor="white", lw=2, zorder=4)
         dx, dy, ha = offs.get(n, (6, -3, "left"))

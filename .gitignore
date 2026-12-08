@@ -20,5 +20,5 @@ paper/
 notes/
 report/
 
-# trained policies: shipped in the submission archive, not on GitHub
-checkpoints/
+# trained policies (SB3 saves them as .zip): keep them in the repo
+!checkpoints/**/*.zip

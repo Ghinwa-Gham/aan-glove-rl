@@ -1,0 +1,26 @@
+seed: 4
+timesteps: 1200000
+n_envs: 64
+w_c: 10.0
+w_f: 2.0
+log_std_init: -1.0
+out: results/therapist
+algo: PPO
+n_steps: 30
+batch_size: 320
+n_epochs: 10
+lr: 0.0003
+gamma: 0.99
+gae_lambda: 0.95
+net_arch:
+- 64
+- 64
+k_range:
+- 0.25
+- 1.0
+c0_range:
+- 0.2
+- 0.5
+u0_range:
+- 0.5
+- 1.0

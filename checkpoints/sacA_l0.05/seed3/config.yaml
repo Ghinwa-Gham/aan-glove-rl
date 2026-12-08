@@ -1,0 +1,112 @@
+physics:
+  I: 0.0006
+  b: 0.0142
+  k: 0.5
+  theta_min_deg: 0.0
+  theta_max_deg: 90.0
+  dt_phys: 0.01
+  substeps: 5
+trajectory:
+  theta_tgt_deg: 60.0
+  T_half: 2.0
+glove:
+  Kp: 3.0
+  Kd: 0.05
+  tau_assist_max: 1.0
+patient:
+  tau_patient_max: 1.0
+  u_min: 0.1
+patient_types:
+  fast:
+    f_p: 0.9
+    g_p: 2.0
+    alpha: 0.08
+    delta: 0.005
+    c_max: 1.0
+    phi: 0.0
+    k_true: 0.5
+    sigma_tau: 0.02
+  slow:
+    f_p: 0.8
+    g_p: 2.5
+    alpha: 0.03
+    delta: 0.005
+    c_max: 1.0
+    phi: 0.0
+    k_true: 0.5
+    sigma_tau: 0.02
+  plateau:
+    f_p: 0.85
+    g_p: 2.0
+    alpha: 0.06
+    delta: 0.005
+    c_max: 0.7
+    phi: 0.0
+    k_true: 0.5
+    sigma_tau: 0.02
+  fatigue:
+    f_p: 0.85
+    g_p: 2.0
+    alpha: 0.05
+    delta: 0.005
+    c_max: 1.0
+    phi: 0.4
+    k_true: 0.5
+    sigma_tau: 0.02
+  spastic:
+    f_p: 0.85
+    g_p: 2.0
+    alpha: 0.04
+    delta: 0.005
+    c_max: 1.0
+    phi: 0.0
+    k_true: 1.0
+    sigma_tau: 0.04
+env:
+  K: 5
+  pos_scale: 1.5707963267948966
+  vel_scale: 2.0
+  train_types:
+  - fast
+  - slow
+  - plateau
+  - fatigue
+  train_c_low: 0.2
+  train_u_low: 0.5
+  train_u_high: 1.0
+  therapy_c0: 0.3
+  therapy_u0: 1.0
+reward:
+  w_e: 1.0
+  lam: 0.0
+  r_succ: 2.0
+  e_tol: 0.1
+  beta: 20.0
+sac:
+  net_arch:
+  - 128
+  - 128
+  gamma: 0.99
+  learning_rate: 0.0003
+  buffer_size: 200000
+  batch_size: 256
+  tau: 0.005
+  train_freq: 1
+  gradient_steps: 1
+  learning_starts: 5000
+  ent_coef: auto
+  total_timesteps: 200000
+  device: cpu
+  seeds:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+run:
+  reward: A
+  lam: 0.05
+  beta: 20.0
+  seed: 3
+  timesteps: 200000
+  git_hash: 75f6057
