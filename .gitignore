@@ -19,3 +19,6 @@ HUMAN_PLAN.md
 paper/
 notes/
 report/
+
+# trained policies: shipped in the submission archive, not on GitHub
+checkpoints/
