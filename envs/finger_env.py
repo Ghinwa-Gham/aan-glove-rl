@@ -19,12 +19,15 @@ from envs.patient import Patient, sample_training_patient
 _LOW = np.array([-0.1, -3, -0.1, -3, -2, 0, 0, 0, 0], dtype=np.float32)
 _HIGH = np.array([1.1, 3, 1.1, 3, 2, 1, 1, 2, 1], dtype=np.float32)
 
-
 class FingerEnv(gym.Env):
     metadata = {"render_modes": []}
 
-    def __init__(self, cfg=None, mode="train", reward="A", sigma_override=None, lam=None, beta=None):
+    def __init__(self, cfg=None, mode="train", reward="A", sigma_override=None, lam=None, beta=None,
+                 k_range=None):
+        """k_range: (lo, hi) finger stiffness sampled per training episode (Part 2; None = patient type's value).
+"""
         assert mode in ("train", "therapy") and reward in ("A", "B")
+        self.k_range = k_range
         self.cfg = cfg or load_config()
         self.mode, self.reward_kind = mode, reward
         self.sigma_override = sigma_override
@@ -46,7 +49,8 @@ class FingerEnv(gym.Env):
         self.freeze_effort = False
         # a spec lets gymnasium's check_env run its render-mode check without a warning
         self.spec = EnvSpec(id="FingerAAN-v0", entry_point="envs.finger_env:FingerEnv", max_episode_steps=None)
-        self.observation_space = spaces.Box(_LOW, _HIGH, dtype=np.float32)
+        self._low, self._high = _LOW, _HIGH
+        self.observation_space = spaces.Box(self._low, self._high, dtype=np.float32)
         self.action_space = spaces.Box(-1.0, 1.0, shape=(1,), dtype=np.float32)
 
     # ------------------------------------------------------------------ reset
@@ -60,6 +64,8 @@ class FingerEnv(gym.Env):
         self.patient.rng = self.np_random
         self.patient.freeze_effort = self.freeze_effort
         self.patient.u_hist = []
+        if self.k_range and self.mode == "train" and make_new:
+            self.patient.p["k_true"] = float(self.np_random.uniform(*self.k_range))
         self.finger.reset()
         self.finger.k_true = self.patient.k_true
         self.step_idx = 0
@@ -77,7 +83,10 @@ class FingerEnv(gym.Env):
             ptype = options["patient_type"]
             c = options.get("c", e["therapy_c0"])
             u = options.get("u", e["therapy_u0"])
-            return Patient(ptype, self.np_random, c, u, self.cfg, sigma_override=ov)
+            p = Patient(ptype, self.np_random, c, u, self.cfg, sigma_override=ov)
+            if "k_true" in options:            # Part 2 validation: same type with a different finger stiffness
+                p.p["k_true"] = float(options["k_true"])
+            return p
         if self.mode == "train":
             p = sample_training_patient(self.np_random, self.cfg, sigma_override=ov)
             p.c = options.get("c", p.c)
@@ -108,7 +117,7 @@ class FingerEnv(gym.Env):
             self.prev_rep_abs_e,
             self.prev_a,
         ], dtype=np.float32)
-        return np.clip(obs, _LOW, _HIGH)
+        return np.clip(obs, self._low, self._high)
 
     def _info(self, a, tau_p, tau_a, e_n, r_base, rep_success):
         t = self._time()

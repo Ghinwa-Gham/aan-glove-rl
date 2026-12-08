@@ -7,3 +7,6 @@ tensorboard
 pyyaml
 pytest
 pandas
+shap>=0.54
+scikit-learn>=1.9
+tabulate

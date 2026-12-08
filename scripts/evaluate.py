@@ -28,9 +28,11 @@ def parse_seeds(text):
     return list(range(int(lo), int(hi or lo) + 1))
 
 
-def run_therapy(policy, ptype, seed, sessions, cfg, lam):
+def run_therapy(policy, ptype, seed, sessions, cfg, lam, k_true=None):
     env = FingerEnv(cfg, mode="therapy", reward="A", lam=lam)
     options = {"patient_type": ptype, "c": cfg["env"]["therapy_c0"], "u": cfg["env"]["therapy_u0"]}
+    if k_true is not None:
+        options["k_true"] = k_true
     obs, info = env.reset(seed=seed, options=options)
     rows = []
     for session in range(1, sessions + 1):
@@ -57,13 +59,15 @@ def run_therapy(policy, ptype, seed, sessions, cfg, lam):
     return rows
 
 
-def evaluate(policy_spec, ptype, sessions, seeds, lam=0.1, cfg=None):
+def evaluate(policy_spec, ptype, sessions, seeds, lam=0.1, cfg=None, k_true=None):
     cfg = cfg or load_config()
     rows = []
     for seed in seeds:
         policy = make_policy(policy_spec, seed=seed)
-        rows += run_therapy(policy, ptype, seed, sessions, cfg, lam)
-    return pd.DataFrame(rows, columns=COLUMNS)
+        rows += run_therapy(policy, ptype, seed, sessions, cfg, lam, k_true)
+    df = pd.DataFrame(rows, columns=COLUMNS)
+    df["k_true"] = k_true if k_true is not None else cfg["patient_types"][ptype]["k_true"]
+    return df
 
 
 def main():
@@ -74,8 +78,11 @@ def main():
     ap.add_argument("--seeds", default="100-104")
     ap.add_argument("--lam", type=float, default=0.1, help="lambda used for the reported base return")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--k", type=float, default=None,
+                    help="Part 2 validation: override the patient type's finger stiffness (N m/rad)")
     args = ap.parse_args()
-    df = evaluate(args.policy, args.type, args.sessions, parse_seeds(args.seeds), args.lam)
+    df = evaluate(args.policy, args.type, args.sessions, parse_seeds(args.seeds), args.lam,
+                  k_true=args.k)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     df.to_csv(args.out, index=False)
     last = df[df.session == df.session.max()]

@@ -31,6 +31,10 @@ patient_types:
   fatigue: {f_p: 0.85, g_p: 2.0, alpha: 0.05, delta: 0.005, c_max: 1.0, phi: 0.4, k_true: 0.50, sigma_tau: 0.02}
   # held-out type; k_true = 1.0 is a PLACEHOLDER (2x nominal), still needs a citation
   spastic: {f_p: 0.85, g_p: 2.0, alpha: 0.04, delta: 0.005, c_max: 1.0, phi: 0.0, k_true: 1.00, sigma_tau: 0.04}
+  # Part 2 held-out type: velocity-dependent stretch reflex of the finger flexors (design choice).
+  # Extension faster than reflex_v (rad/s) triggers a flexion torque reflex_k * (|theta_dot| - reflex_v).
+  reflex:  {f_p: 0.85, g_p: 2.0, alpha: 0.04, delta: 0.005, c_max: 1.0, phi: 0.0, k_true: 0.50, sigma_tau: 0.02,
+            reflex_k: 1.0, reflex_v: 0.3}
 
 env:
   K: 5                       # repetitions per episode (one session)

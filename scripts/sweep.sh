@@ -28,7 +28,17 @@ case "${1:-}" in
     for B in 5 20 50; do for S in 0 1 2 3 4; do
       launch "sacB_l${LSTAR}_b${B}_s${S}" --reward B --lam "$LSTAR" --beta "$B" --seed "$S"
     done; done ;;
-  *) echo "usage: bash scripts/sweep.sh lambda | beta <lambda_star>"; exit 1 ;;
+  p2)   # Part 2: stiffness randomization at lambda 0.2 and 0.05
+    for S in 0 1 2 3 4; do
+      launch "p2_krand_l0.2_s${S}"  --reward A --lam 0.2  --k-range 0.25 1.0 --seed "$S"
+      launch "p2_krand_l0.05_s${S}" --reward A --lam 0.05 --k-range 0.25 1.0 --seed "$S"
+    done ;;
+  p2fix)   # Part 2 reward fix: success bonus 10 (training only) at lambda 0.2, with and without stiffness randomization
+    for S in 0 1 2 3 4; do
+      launch "p2_rs10_krand_s${S}" --reward A --lam 0.2 --r-succ 10 --k-range 0.25 1.0 --seed "$S"
+      launch "p2_rs10_s${S}"       --reward A --lam 0.2 --r-succ 10 --seed "$S"
+    done ;;
+  *) echo "usage: bash scripts/sweep.sh lambda | beta <lambda_star> | p2 | p2fix"; exit 1 ;;
 esac
 wait
 echo "sweep done: $(ls results/*/seed*/final.zip 2>/dev/null | wc -l) final.zip files in results/"

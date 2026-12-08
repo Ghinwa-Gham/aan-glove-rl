@@ -45,6 +45,11 @@ class Patient:
         tau = self.u * self.c_eff(t) * tau_ref + self.noise
         return float(np.clip(tau, -self.tau_max, self.tau_max))
 
+    def reflex_torque(self, theta_dot):
+        """Involuntary flexion torque when the finger is extended faster than reflex_v (0 for most types)."""
+        k, v = self.p.get("reflex_k", 0.0), self.p.get("reflex_v", 0.0)
+        return float(k * max(0.0, -theta_dot - v)) if k > 0 else 0.0
+
     def end_repetition(self, e_bar):
         self.u_hist.append(self.u)
         if not self.freeze_effort:

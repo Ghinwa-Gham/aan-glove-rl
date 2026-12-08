@@ -19,3 +19,6 @@ HUMAN_PLAN.md
 paper/
 notes/
 report/
+
+# trained policies (SB3 saves them as .zip): keep them in the repo
+!checkpoints/**/*.zip
