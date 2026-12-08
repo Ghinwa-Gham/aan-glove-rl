@@ -32,6 +32,22 @@ class Finger:
     def substep(self, tau_total):
         self.theta_dot += self.dt * (tau_total - self.b * self.theta_dot - self.k_true * self.theta) / self.I
         self.theta += self.dt * self.theta_dot
+        self._limits()
+
+    def substep_reflex(self, tau_total, k_r, v_r):
+        """Substep with a flexor stretch reflex, active while extending faster than v_r.
+
+        The reflex torque k_r * (-theta_dot - v_r) acts like extra damping k_r, which is far too stiff for an
+        explicit velocity update at this time step (dt * k_r / I >> 2). The damping is therefore applied
+        implicitly, which is unconditionally stable."""
+        if k_r <= 0.0 or self.theta_dot >= -v_r:
+            return self.substep(tau_total)
+        drive = tau_total - k_r * v_r - self.k_true * self.theta
+        self.theta_dot = (self.theta_dot + self.dt * drive / self.I) / (1.0 + self.dt * (self.b + k_r) / self.I)
+        self.theta += self.dt * self.theta_dot
+        self._limits()
+
+    def _limits(self):
         if self.theta < self.th_min:
             self.theta, self.theta_dot = self.th_min, 0.0
         elif self.theta > self.th_max:
@@ -55,7 +71,8 @@ class Finger:
             tau_ref = float(self.traj.ref(ti)[3])
             tau_p = patient.torque(ti, tau_ref)
             tau_a = self.assist_torque(a, ti)
-            self.substep(tau_p + tau_a)
+            p = getattr(patient, "p", {})
+            self.substep_reflex(tau_p + tau_a, p.get("reflex_k", 0.0), p.get("reflex_v", 0.0))
             tp_sum += tau_p
             ta_sum += tau_a
         return tp_sum / self.substeps, ta_sum / self.substeps

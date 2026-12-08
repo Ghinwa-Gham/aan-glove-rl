@@ -9,7 +9,7 @@ from envs.config import load_config
 from envs.finger_env import FingerEnv
 
 CFG = load_config()
-NON_SPASTIC = [t for t in CFG["patient_types"] if t != "spastic"]
+NON_SPASTIC = list(CFG["env"]["train_types"])   # held-out types (spastic, reflex) have extra plant effects
 
 
 def run_episode(env, policy, seed=0, options=None):

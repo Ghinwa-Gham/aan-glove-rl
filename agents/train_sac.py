@@ -41,8 +41,11 @@ class FixedPatientCycle(gym.Wrapper):
         return self.env.reset(seed=seed, options={"patient_type": ptype, "c": c, "u": 1.0})
 
 
-def exp_name(reward, lam, beta):
-    return f"sacA_l{lam:g}" if reward == "A" else f"sacB_l{lam:g}_b{beta:g}"
+def exp_name(reward, lam, beta, k_range=None):
+    name = f"sacA_l{lam:g}" if reward == "A" else f"sacB_l{lam:g}_b{beta:g}"
+    if k_range:                                  # Part 2 experiments get a "p2_" prefix
+        name = f"p2_{name}_k{k_range[0]:g}-{k_range[1]:g}"
+    return name
 
 
 def git_hash():
@@ -62,23 +65,35 @@ def main():
     ap.add_argument("--learning-starts", type=int, default=None)
     ap.add_argument("--eval-freq", type=int, default=10_000)
     ap.add_argument("--out", default="results")
+    ap.add_argument("--k-range", type=float, nargs=2, default=None,
+                    help="Part 2: sample finger stiffness uniformly in [lo, hi] each training episode")
+    ap.add_argument("--r-succ", type=float, default=None,
+                    help="Part 2: success bonus used in TRAINING only (evaluation keeps the default)")
     args = ap.parse_args()
 
     cfg = load_config()
+    train_cfg = load_config()
+    if args.r_succ is not None:
+        train_cfg["reward"]["r_succ"] = args.r_succ
     s = cfg["sac"]
     lam = cfg["reward"]["lam"] if args.lam is None else args.lam
     beta = cfg["reward"]["beta"] if args.beta is None else args.beta
     timesteps = args.timesteps or s["total_timesteps"]
     torch.set_num_threads(2)
 
-    run_dir = os.path.join(args.out, exp_name(args.reward, lam, beta), f"seed{args.seed}")
+    k_range = tuple(args.k_range) if args.k_range else None
+    name = exp_name(args.reward, lam, beta, k_range)
+    if args.r_succ is not None:
+        name = f"{name if name.startswith('p2_') else 'p2_' + name}_rs{args.r_succ:g}"
+    run_dir = os.path.join(args.out, name, f"seed{args.seed}")
     os.makedirs(run_dir, exist_ok=True)
 
-    env = Monitor(FingerEnv(cfg, mode="train", reward=args.reward, lam=lam, beta=beta),
+    env = Monitor(FingerEnv(train_cfg, mode="train", reward=args.reward, lam=lam, beta=beta,
+                            k_range=k_range),
                   os.path.join(run_dir, "monitor.csv"))
     env.reset(seed=args.seed)
     env.action_space.seed(args.seed)
-    # evaluation uses the BASE reward (reward A) at the same lambda
+    # evaluation uses the BASE reward (reward A) at the same lambda, on fixed nominal patients
     eval_env = Monitor(FixedPatientCycle(FingerEnv(cfg, mode="train", reward="A", lam=lam)))
     eval_env.reset(seed=10_000 + args.seed)
 
@@ -96,7 +111,9 @@ def main():
         CheckpointCallback(save_freq=50_000, save_path=os.path.join(run_dir, "checkpoints"), name_prefix="sac"),
     ]
     run_cfg = dict(cfg, run=dict(reward=args.reward, lam=lam, beta=beta, seed=args.seed,
-                                 timesteps=timesteps, git_hash=git_hash()))
+                                 timesteps=timesteps, git_hash=git_hash(),
+                                 k_range=list(k_range) if k_range else None,
+                                 r_succ_train=train_cfg["reward"]["r_succ"]))
     with open(os.path.join(run_dir, "config.yaml"), "w") as f:
         yaml.safe_dump(run_cfg, f, sort_keys=False)
 
