@@ -1,14 +1,16 @@
 # RL assist-as-needed control of a simulated rehabilitation glove (COE550)
 
-Soft actor-critic (SAC) agents set the assistance gain of a simulated soft glove that helps a virtual stroke
-patient flex and extend one finger joint (MCP). The patient reduces its effort when over-assisted (slacking) and
-recovers capacity across sessions in proportion to its effort. Two rewards are compared:
+A simulated soft glove helps a virtual stroke patient flex and extend one finger joint (MCP). The patient reduces its
+effort when over-assisted (slacking) and recovers capacity across sessions in proportion to its effort. The project
+has three parts:
 
-- **SAC-A (myopic):** −tracking error² − λ·gain², plus a bonus per successful repetition.
-- **SAC-B:** SAC-A plus a bonus for the modeled gain in patient effort and capacity.
-
-Both are evaluated on 30-session therapy runs against five baselines (random, no assistance, fixed 0.5, fixed 1.0,
-forgetting-factor AAN) and an oracle, on four training patient types and one held-out type (spastic).
+1. **Reward design (SAC, per control step).** SAC-A (myopic: −error² − λ·gain² + success bonus) vs SAC-B (SAC-A plus
+   a bonus for modeled effort and capacity gain), against five baselines and an oracle.
+2. **Robustness.** Two held-out impairments (stiffer spastic finger, stretch reflex), stiffness randomization, a
+   robustness-aware λ selection rule, a larger success bonus, and constrained SAC with a learned λ.
+   Details: `NEW_EXPERIMENTS.md`.
+3. **RL therapist (PPO, per session).** A higher-level agent sets how much the AAN glove helps in each of 30 sessions,
+   with explainability (SHAP, response curves, an 8-rule decision tree). Details: `THERAPIST.md`.
 
 ## Install (Python 3.12, CPU only)
 
@@ -16,55 +18,65 @@ forgetting-factor AAN) and an oracle, on four training patient types and one hel
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q            # 47 tests: dynamics, patient model, environment sanity checks, baselines
+pytest -q            # 53 tests: dynamics, patient model, environment checks, Part 2 options, batched simulator
 ```
 
 ## Layout
 
 | Path | Content |
 |---|---|
-| `configs/default.yaml` | every constant (physics, patient types, reward, SAC settings) |
-| `envs/trajectory.py` | minimum-jerk reference movement |
-| `envs/finger.py` | 1-DOF finger dynamics and the glove's feedforward + PD assistance |
-| `envs/patient.py` | virtual patient: effort (slacking) and capacity (recovery) |
-| `envs/finger_env.py` | Gymnasium environment (`mode="train"` or `"therapy"`, `reward="A"` or `"B"`) |
-| `agents/baselines.py` | baseline policies with a common `act(obs, info)` interface |
-| `agents/train_sac.py` | trains one SAC agent |
-| `scripts/evaluate.py` | therapy-run evaluation, one CSV row per session |
+| `configs/default.yaml` | every constant (physics, patient types incl. held-out spastic and reflex, reward, SAC settings) |
+| `envs/trajectory.py`, `envs/finger.py` | minimum-jerk reference; 1-DOF finger dynamics with feedforward + PD glove |
+| `envs/patient.py` | virtual patient: effort (slacking), capacity (recovery), optional stretch reflex |
+| `envs/finger_env.py` | Gymnasium environment; option for stiffness randomization |
+| `envs/batch_sim.py`, `envs/therapist_env.py` | batched simulator (validated against `finger_env`) and the session-level therapist MDP |
+| `agents/baselines.py`, `agents/session_policies.py` | per-step baselines (random, zero, fixed, AAN, oracle); session-level baselines |
+| `agents/train_sac.py` | SAC (Parts 1-2; options `--k-range`, `--r-succ`) |
+| `agents/train_lagrangian.py` | constrained SAC with a learned λ and an optional adversarial patient curriculum |
+| `agents/train_therapist.py` | PPO therapist |
+| `scripts/evaluate.py` | therapy-run evaluation (30 sessions), one CSV row per session |
 | `scripts/sweep.sh`, `scripts/eval_sweep.sh` | parallel training and evaluation sweeps |
-| `scripts/analytic_check.py` | compares the learned gain with the exact-torque gain 1 − u·c |
-| `scripts/make_figures.py` | headline, trade-off and learning-curve figures from the CSVs |
-| `tests/` | unit and sanity tests |
+| `scripts/make_figures.py`, `scripts/animate.py` | figures and demo videos |
+| `scripts/*_lagrangian*`, `scripts/*therapist*`, `scripts/tune_session_baselines.py`, `scripts/validate_batch_sim.py` | Part 2 constrained SAC and Part 3 therapist pipelines |
+| `results/summary_*.md`, `failures.md` | generated result tables; failed checks and bugs with diagnoses |
 
 ## Reproduce
 
 ```bash
-# one agent (about 13 min on an Apple M2 Pro CPU)
-python agents/train_sac.py --reward A --lam 0.05 --seed 0
-
-# sweeps used in the report (4 runs in parallel)
+# Part 1: SAC-A / SAC-B sweeps (one run takes 7-13 min on an Apple M2 Pro CPU; 4 in parallel)
 bash scripts/sweep.sh lambda          # SAC-A, lambda in {0, 0.02, 0.05, 0.1, 0.2} x seeds 0-4
-bash scripts/sweep.sh beta 0.2        # SAC-B at lambda* = 0.2, beta in {5, 20, 50} x seeds 0-4
-
-# evaluation: therapy runs, 30 sessions, evaluation seeds 100-104
-python scripts/evaluate.py --policy aan --type fast --sessions 30 --seeds 100-104 --out results/eval/aan_fast.csv
-python scripts/evaluate.py --policy checkpoints/sacA_l0.2/seed0/final.zip --type spastic --out results/demo_spastic.csv
-bash scripts/eval_sweep.sh sacA       # every checkpoint x 5 patient types
+bash scripts/sweep.sh beta 0.2        # SAC-B at lambda* = 0.2, beta in {5, 20, 50}
+bash scripts/eval_sweep.sh sacA       # every checkpoint x 6 patient types
 bash scripts/eval_sweep.sh sacB
 
-# figures
-python scripts/make_figures.py --headline --type fast --csv "results/eval/*_fast.csv" --out report/figures/headline_fast.png
+# Part 2: stiffness randomization, larger success bonus, robust selection, constrained SAC
+bash scripts/sweep.sh p2
+bash scripts/sweep.sh p2fix
+python scripts/evaluate.py --policy aan --type fast --k 0.75 --out results/demo_stiff.csv   # validation patient
+python agents/train_lagrangian.py --seed 0 [--curriculum]   # constrained SAC (~30 min)
+bash scripts/eval_lagrangian.sh && python scripts/summarize_lagrangian.py
+
+# Part 3: RL therapist
+python scripts/validate_batch_sim.py
+python scripts/tune_session_baselines.py
+python agents/train_therapist.py --seed 0                    # seeds 0-4, ~25 min each
+python scripts/summarize_therapist.py
+python scripts/verify_therapist_original.py --policy checkpoints/therapist/seed0/final.zip --out results/check.csv
+python scripts/explain_therapist.py
+
+# figures and demo
 python scripts/make_figures.py --tradeoff --y mean_u --csv "results/eval/*.csv" --out report/figures/tradeoff.png
-python scripts/make_figures.py --learning results/sacA_l0 results/sacA_l0.2 --out report/figures/learning.png
+python scripts/animate.py --policies checkpoints/sacA_l0/seed0/final.zip checkpoints/sacA_l0.2/seed0/final.zip \
+    --labels "lambda = 0" "lambda = 0.2" --type fast --session 30 --out report/demo_slacking.mp4
 ```
 
 ## Checkpoints
 
-`checkpoints/<experiment>/seed<k>/final.zip` holds the 40 trained policies reported (SAC-A for five λ values and
-SAC-B for three β values at λ = 0.2, five seeds each), each with its `config.yaml` (settings, seed, git hash).
-Checkpoints are included in the submission archive and are not pushed to GitHub.
+`checkpoints/<experiment>/seed<k>/final.zip` holds the 71 trained policies reported: Part 1 (SAC-A, SAC-B),
+Part 2 (stiffness randomization, success bonus, constrained SAC) and Part 3 (therapist), with their configs
+and logs. Checkpoints are not pushed to GitHub; checkpoints are in the submission archive.
 
 ## Acknowledgments
 
-Gymnasium, Stable-Baselines3, PyTorch, NumPy, pandas and Matplotlib. AI-assisted development: code drafted with
-Claude Code (Anthropic), then reviewed, run and tested by the author.
+Gymnasium, Stable-Baselines3, PyTorch, NumPy, pandas, Matplotlib, SHAP and scikit-learn. AI-assisted development: code drafted with Claude Code (Anthropic), then
+reviewed, run and tested by the author.
